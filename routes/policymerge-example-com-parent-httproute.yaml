@@ -1,0 +1,37 @@
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: HTTPRoute
+metadata:
+  name: policymerge-example-com-parent
+  namespace: default
+  labels:
+    app: apis
+  annotations:
+    # kgateway.dev/inherited-policy-priority: ShallowMergePreferChild
+    # kgateway.dev/inherited-policy-priority: ShallowMergePreferParent
+    kgateway.dev/inherited-policy-priority: DeepMergePreferChild
+    # kgateway.dev/inherited-policy-priority: DeepMergePreferParent
+spec:
+  parentRefs:
+    - name: gw
+      namespace: ingress-gw
+      # Bind to a specific listener in the parentRef (Gateway) using sectionName field.
+      # sectionName: https-a-e-c
+  hostnames:
+    - "policymerge.example.com"
+  rules:
+    - matches:  
+      - path:
+          type: PathPrefix
+          value: /httpbin
+      # filters:
+      # - type: URLRewrite
+      #   urlRewrite:
+      #     path:
+      #       type: ReplacePrefixMatch
+      #       replacePrefixMatch: /
+      backendRefs:
+      # Delegate to another HTTPRoute
+      - group: gateway.networking.k8s.io
+        kind: HTTPRoute
+        name: policymerge-example-com-child
+        namespace: default
